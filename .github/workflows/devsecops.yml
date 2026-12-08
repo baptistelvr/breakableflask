@@ -10,12 +10,14 @@ jobs:
       - name: Récupération du code
         uses: actions/checkout@v4
 
-      - name: Installation de Trivy
-        uses: aquasecurity/setup-trivy@v0.2.3
-
       - name: Analyse des dépendances
-        run: |
-          trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 .
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
 
   Dockerfile:
     runs-on: ubuntu-latest
@@ -24,16 +26,16 @@ jobs:
       - name: Récupération du code
         uses: actions/checkout@v4
 
-      - name: Installation de Trivy
-        uses: aquasecurity/setup-trivy@v0.2.3
-
       - name: Construction de l'image Docker
-        run: |
-          docker build -t breakableflask .
+        run: docker build -t breakableflask:latest .
 
       - name: Analyse de l'image Docker
-        run: |
-          trivy image --severity HIGH,CRITICAL --exit-code 1 breakableflask
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: breakableflask:latest
+          severity: HIGH,CRITICAL
+          exit-code: '1'
 
   Deploy:
     runs-on: ubuntu-latest

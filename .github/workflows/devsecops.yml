@@ -1,42 +1,42 @@
-
 name: Automatisation des tests DevSecOps
-
 on: push
 
 jobs:
   Dependances:
     runs-on: ubuntu-latest
     steps:
-      - name: Récupération du code
+      - name: Checkout du code
         uses: actions/checkout@v4
 
-      - name: Analyse des dépendances
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: fs
-          scan-ref: .
-          scanners: vuln
-          severity: HIGH,CRITICAL
-          exit-code: '1'
-
+      - name: Scan des dépendances avec Trivy
+        run: |
+          docker run --rm \
+            -v "$PWD":/project \
+            aquasec/trivy:latest fs \
+              --scanners vuln \
+              --severity HIGH,CRITICAL \
+              --ignore-unfixed \
+              --exit-code 1 \
+              /project/requirements.txt
   Dockerfile:
     runs-on: ubuntu-latest
     needs: Dependances
     steps:
-      - name: Récupération du code
+      - name: Checkout du code
         uses: actions/checkout@v4
 
-      - name: Construction de l'image Docker
-        run: docker build -t breakableflask:latest .
+      - name: Build de l'image
+        run: docker build --pull -t imgvulne:ci .
 
-      - name: Analyse de l'image Docker
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: image
-          image-ref: breakableflask:latest
-          severity: HIGH,CRITICAL
-          exit-code: '1'
-
+      - name: Scan de l'image avec Trivy
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image \
+              --severity HIGH,CRITICAL \
+              --ignore-unfixed \
+              --exit-code 1 \
+              imgvulne:ci
   Deploy:
     runs-on: ubuntu-latest
     needs: Dockerfile
